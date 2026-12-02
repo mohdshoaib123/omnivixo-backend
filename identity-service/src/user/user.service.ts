@@ -4,12 +4,9 @@ import { User } from './schemas/user.schema.js';
 import { Model } from 'mongoose';
 import { RegisterDto } from './dto/register.dto.js';
 import * as bcrypt from "bcrypt";
+import { UpdateProfileDto } from './dto/update-profile.dto.js';
 
-const enum UserStatus {
-  ACTIVE = "active",
-  INACTIVE = "inactive",
-  SUSPENDED = "suspended"
-}
+
 
 @Injectable()
 export class UserService {
@@ -51,7 +48,7 @@ export class UserService {
     return this.User.findById(userId).select("-passwordHash");
   }
 
-  async updateStatus(id: string, status: UserStatus) {
+  async updateStatus(id: string, status: string) {
   const user = await this.User.findByIdAndUpdate(
     id,
     { $set: { status } },
@@ -61,7 +58,28 @@ export class UserService {
   return user;
 }
 
+async updateProfile(id: string, dto: UpdateProfileDto) {
+  const set: Record<string, string> = {};
+  for (const [key, value] of Object.entries(dto)) {
+    if (value !== undefined) set[`profile.${key}`] = value;
+  }
 
+  const user = await this.User.findByIdAndUpdate(
+    id,
+    { $set: set },
+    { new: true },
+  );
+  if (!user) throw new NotFoundException("User not found");
+  return user;
+}
+
+async findByIdWithPassword(id: string) {
+  return this.User.findById(id).select("+passwordHash");
+}
+
+async updatePassword(id: string, passwordHash: string) {
+  await this.User.findByIdAndUpdate(id, { passwordHash });
+}
 
 
 }
