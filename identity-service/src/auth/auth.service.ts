@@ -88,7 +88,7 @@ async resetPassword(
   tokenUser: {
     sub: string;
     email: string;
-    role: string;
+    roles: string[];
   },
   dto: ResetPasswordDto,
 ) {

@@ -1,5 +1,7 @@
-import { Schema } from "mongoose";
-import { timestamps } from "../../../database/schemas/common.schema";
+import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
+import { HydratedDocument } from "mongoose";
+
+
 
 export const USER_ROLES = [
   "customer",
@@ -9,12 +11,21 @@ export const USER_ROLES = [
   "super-admin",
 ] as const;
 
-export const roleSchema = new Schema(
-  {
-    key: { type: String, required: true, lowercase: true, unique: true },
-    name: { type: String, required: true, trim: true },
-    permissionKeys: { type: [String], default: [] },
-    description: { type: String, trim: true, default: "" },
-  },
-  { ...timestamps, collection: "roles" },
-);
+export type RoleDocument = HydratedDocument<Role>;
+
+@Schema({ timestamps: true, collection: "roles" })
+export class Role {
+  @Prop({ type: String, required: true, lowercase: true, unique: true })
+  key: string;
+
+  @Prop({ type: String, required: true, trim: true })
+  name: string;
+
+  @Prop({ type: [String], default: [] })
+  permissionKeys: string[];
+
+  @Prop({ type: String, trim: true, default: "" })
+  description: string;
+}
+
+export const RoleSchema = SchemaFactory.createForClass(Role);

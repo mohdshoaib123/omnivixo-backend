@@ -1,5 +1,6 @@
 import { SetMetadata } from "@nestjs/common";
-import type { UserRole } from "../auth/auth.types";
+import { UserRole } from "../auth/auth.types.js";
+
 
 export const REQUIRED_ROLES = "required_roles";
 export const Roles = (...roles: UserRole[]) =>

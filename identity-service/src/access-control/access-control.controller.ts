@@ -9,16 +9,13 @@ import {
   Put,
   UseGuards,
 } from "@nestjs/common";
-import { JwtAuthGuard } from "../auth/jwt-auth.guard";
-import { Roles } from "../roles/roles.decorator";
-import { RolesGuard } from "../roles/roles.guard";
-import { USER_ROLES } from "../roles/schemas/role.schema";
-import {
-  AssignRoleDto,
-  UpsertPermissionDto,
-  UpsertRoleDto,
-} from "./dto/access-control.dto";
-import { AccessControlService } from "./access-control.service";
+import { AccessControlService } from "./access-control.service.js";
+import { JwtAuthGuard } from "../auth/jwt-auth.guard.js";
+import { Roles } from "../role/role.decorater.js";
+import { AssignRoleDto, UpsertPermissionDto, UpsertRoleDto } from "./dto/access-control.dto.js";
+import { USER_ROLES } from "../user/schemas/user.schema.js";
+import { RolesGuard } from "../role/role.guard.js";
+
 
 @Controller("admin/access-control")
 @UseGuards(JwtAuthGuard, RolesGuard)

@@ -4,10 +4,11 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { UserModule } from './user/user.module.js';
 import { MongooseModule } from '@nestjs/mongoose';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { UserService } from './user/user.service.js';
 import { AuthModule } from './auth/auth.module.js';
-import { RoleModule } from './role/role.module.js';
+// import { RoleModule } from './role/role.module.js';
+import { DATABASES } from './database/database.constants.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -22,10 +23,16 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'omnivixo-backend',
     }),
 
-    MongooseModule.forRoot(process.env.MONGODB_URL  as string),
+        MongooseModule.forRootAsync({
+      useFactory: (config: ConfigService) => ({
+        uri: config.getOrThrow<string>("MONGODB_URI"),
+        dbName: DATABASES.identity.name,
+      }),
+      inject: [ConfigService],
+    }),
     UserModule,
     AuthModule,
-    RoleModule,
+    
   ],
   controllers: [AppController],
   providers: [AppService],
