@@ -9,7 +9,8 @@ import {
   MaxLength,
   MinLength,
 } from "class-validator";
-import { USER_ROLES } from "../../roles/schemas/role.schema";
+import { USER_ROLES } from "../../user/schemas/user.schema.js";
+
 
 export class AssignRoleDto {
   @Transform(({ value }) =>
