@@ -7,8 +7,8 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { UserService } from './user/user.service.js';
 import { AuthModule } from './auth/auth.module.js';
-// import { RoleModule } from './role/role.module.js';
-import { DATABASES } from './database/database.constants.js';
+import { JwtModule } from '@nestjs/jwt';
+
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -26,9 +26,17 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         MongooseModule.forRootAsync({
       useFactory: (config: ConfigService) => ({
         uri: config.getOrThrow<string>("MONGODB_URI"),
-        dbName: DATABASES.identity.name,
+        dbName: "identity-service",
       }),
       inject: [ConfigService],
+    }),
+    JwtModule.registerAsync({
+      global: true,                       // yahan, useFactory ke bahar
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: config.getOrThrow<string>("JWT_ACCESS_SECRET"),
+        signOptions: { expiresIn: "15m" },
+      }),
     }),
     UserModule,
     AuthModule,
