@@ -12,7 +12,7 @@ export class Product {
     type: MongooseSchema.Types.ObjectId,
     ref: "Shop",
     required: true,
-    index: true,
+    index: true
   })
   shopId!: Types.ObjectId;
 
@@ -55,8 +55,7 @@ export class Product {
 }
 
 export const ProductSchema = SchemaFactory.createForClass(Product);
-ProductSchema.index({ status: 1, categoryId: 1, createdAt: -1 });
-ProductSchema.index({ name: "text", description: "text" });
+
 
 @Schema({
   timestamps: true,
@@ -80,6 +79,9 @@ export class ProductVariant {
 
   @Prop({ type: MoneySchema, required: true })
   price!: { amount: number; currency: string };
+
+   @Prop({ type: Number, required: true, default: 0, min: 0 })
+  availableQuantity!: number;
 
   @Prop({
     type: String,

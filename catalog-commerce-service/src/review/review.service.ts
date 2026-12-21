@@ -1,3 +1,4 @@
+
 import {
   BadRequestException,
   ConflictException,
@@ -5,17 +6,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
-import { Connection, FilterQuery, Model, Types } from 'mongoose';
-import { DATABASES } from '@app/persistence';
-import { Review, ReviewTargetType } from './review.schema';
-import {
-  AdminListReviewsDto,
-  CreateReviewDto,
-  ListReviewsDto,
-  ModerateReviewDto,
-} from './review.dto';
+import { Connection, Model, Types } from 'mongoose';
+import { Review, ReviewStatus, ReviewTargetType } from './schema/review.schema.js';
+import { AdminListReviewsDto, CreateReviewDto, ModerateReviewDto, ReviewsDto } from './dto/review.dto.js';
 
-// Which collection holds each kind of target
+
+
 const TARGET_COLLECTION: Record<ReviewTargetType, string> = {
   product: 'products',
   shop: 'shops',
@@ -25,52 +21,38 @@ const TARGET_COLLECTION: Record<ReviewTargetType, string> = {
 @Injectable()
 export class ReviewsService {
   constructor(
-    @InjectModel(Review.name, DATABASES.catalogCommerce)
-    private readonly reviews: Model<Review>,
-
-    // Used only to check that the product/shop/service exists
-    @InjectConnection(DATABASES.catalogCommerce)
+    @InjectModel(Review.name)
+    private readonly Reviews: Model<Review>,
+    @InjectConnection()
     private readonly connection: Connection,
   ) {}
 
-  /* ================================================================ */
-  /* Public                                                            */
-  /* ================================================================ */
-
-  /**
-   * Published reviews of one product/shop/service
-   * together with the rating summary (average, count, stars breakdown).
-   */
-  async listPublished(
+  // Public: published reviews + rating summary
+  async getReviews(
     targetType: ReviewTargetType,
     targetId: string,
-    query: ListReviewsDto,
+    query: ReviewsDto,
   ) {
-    const filter: FilterQuery<Review> = {
-      targetType,
-      targetId,
-      status: 'published',
-    };
+    const filter = { targetType, targetId, status: 'published' as const };
     const skip = (query.page - 1) * query.limit;
 
     const [items, total, summary] = await Promise.all([
-      this.reviews
-        .find(filter)
-        .select('-authorId') // do not expose the author's account id
-        .sort({ createdAt: -1 }) // newest first
+      this.Reviews.find(filter)
+        .select('-authorId')
+        .sort({ createdAt: -1 })
         .skip(skip)
         .limit(query.limit)
         .lean(),
-      this.reviews.countDocuments(filter),
+      this.Reviews.countDocuments(filter),
       this.getSummary(targetType, targetId),
     ]);
 
     return { summary, items, page: query.page, limit: query.limit, total };
   }
 
-  /** Average rating, total count and how many reviews per star. */
+  // Average rating, total count and stars breakdown
   async getSummary(targetType: ReviewTargetType, targetId: string) {
-    const rows = await this.reviews.aggregate<{ _id: number; count: number }>([
+    const rows = await this.Reviews.aggregate<{ _id: number; count: number }>([
       {
         $match: {
           targetType,
@@ -81,7 +63,6 @@ export class ReviewsService {
       { $group: { _id: '$rating', count: { $sum: 1 } } },
     ]);
 
-    // Start with zero for every star, then fill from the database
     const breakdown: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     let count = 0;
     let starsTotal = 0;
@@ -96,25 +77,24 @@ export class ReviewsService {
     return { average, count, breakdown };
   }
 
-  /* ================================================================ */
-  /* Customer                                                          */
-  /* ================================================================ */
+  // Customer: write a review (starts as pending)
+  async createReview(authorId: string, dto: CreateReviewDto) {
+    const collection = TARGET_COLLECTION[dto.targetType as ReviewTargetType];
+    if (!collection) {
+      throw new BadRequestException('Unknown target type');
+    }
 
-  /** Write a review. It starts as "pending" until a moderator approves it. */
-  async create(authorId: string, dto: CreateReviewDto) {
-    await this.assertTargetExists(dto.targetType as ReviewTargetType, dto.targetId);
+    const exists = await this.connection
+      .collection(collection)
+      .countDocuments({ _id: new Types.ObjectId(dto.targetId) }, { limit: 1 });
 
-    // NOTE: dto.orderId is stored but not verified here, because orders
-    // live in the Order service. Verify "delivered order" via an API/event call.
+    if (!exists) {
+      throw new NotFoundException(`${dto.targetType} not found`);
+    }
 
     try {
-      return await this.reviews.create({
-        ...dto,
-        authorId,
-        status: 'pending',
-      });
+      return await this.Reviews.create({ ...dto, authorId, status: 'pending' });
     } catch (error: any) {
-      // 11000 = duplicate key: this customer already reviewed this target
       if (error?.code === 11000) {
         throw new ConflictException('You have already reviewed this item');
       }
@@ -122,77 +102,59 @@ export class ReviewsService {
     }
   }
 
-  /** The logged-in customer's own reviews (any status). */
-  async listOwn(authorId: string, query: ListReviewsDto) {
-    const filter: FilterQuery<Review> = { authorId };
-    return this.paginate(filter, query);
+  // Customer: own reviews
+  async getMyReviews(authorId: string, query: ReviewsDto) {
+    const skip = (query.page - 1) * query.limit;
+
+    const [items, total] = await Promise.all([
+      this.Reviews.find({ authorId })
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(query.limit)
+        .lean(),
+      this.Reviews.countDocuments({ authorId }),
+    ]);
+
+    return { items, page: query.page, limit: query.limit, total };
   }
 
-  /** Customer can delete only their own review. */
-  async removeOwn(authorId: string, reviewId: string): Promise<void> {
-    const result = await this.reviews.deleteOne({ _id: reviewId, authorId });
+  // Customer: delete own review
+  async removeReview(authorId: string, reviewId: string): Promise<void> {
+    const result = await this.Reviews.deleteOne({ _id: reviewId, authorId });
     if (result.deletedCount === 0) {
       throw new NotFoundException('Review not found');
     }
   }
 
-  /* ================================================================ */
-  /* Admin (moderation)                                                */
-  /* ================================================================ */
+  // Admin: moderation queue (default: pending)
+  async getReviewsForModeration(query: AdminListReviewsDto) {
+    const status: ReviewStatus = query.status ?? 'pending';
+  const filter = { status };
+    const skip = (query.page - 1) * query.limit;
 
-  /** Moderation queue. Default shows pending reviews. */
-  listForModeration(query: AdminListReviewsDto) {
-    const filter: FilterQuery<Review> = { status: query.status ?? 'pending' };
-    return this.paginate(filter, query);
+    const [items, total] = await Promise.all([
+      this.Reviews.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(query.limit)
+        .lean(),
+      this.Reviews.countDocuments(filter),
+    ]);
+
+    return { items, page: query.page, limit: query.limit, total };
   }
 
-  /** Approve (published) or reject a review. */
-  async moderate(reviewId: string, dto: ModerateReviewDto) {
-    const review = await this.reviews
-      .findByIdAndUpdate(reviewId, { status: dto.status }, { new: true })
-      .lean();
+  // Admin: approve or reject
+  async updateReviewModeration(reviewId: string, dto: ModerateReviewDto) {
+    const review = await this.Reviews.findByIdAndUpdate(
+      reviewId,
+      { status: dto.status },
+      { new: true },
+    ).lean();
 
     if (!review) {
       throw new NotFoundException('Review not found');
     }
     return review;
-  }
-
-  /* ================================================================ */
-  /* Helpers                                                           */
-  /* ================================================================ */
-
-  private async assertTargetExists(
-    targetType: ReviewTargetType,
-    targetId: string,
-  ): Promise<void> {
-    const collection = TARGET_COLLECTION[targetType];
-    if (!collection) {
-      throw new BadRequestException('Unknown target type');
-    }
-
-    const count = await this.connection
-      .collection(collection)
-      .countDocuments({ _id: new Types.ObjectId(targetId) }, { limit: 1 });
-
-    if (count === 0) {
-      throw new NotFoundException(`${targetType} not found`);
-    }
-  }
-
-  private async paginate(filter: FilterQuery<Review>, query: ListReviewsDto) {
-    const skip = (query.page - 1) * query.limit;
-
-    const [items, total] = await Promise.all([
-      this.reviews
-        .find(filter)
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(query.limit)
-        .lean(),
-      this.reviews.countDocuments(filter),
-    ]);
-
-    return { items, page: query.page, limit: query.limit, total };
   }
 }

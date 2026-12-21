@@ -14,10 +14,11 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+import type{ ReviewStatus, ReviewTargetType } from '../schema/review.schema.js';
  
 /* ---------------- Query ---------------- */
  
-export class ListReviewsDto {
+export class ReviewsDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -32,18 +33,18 @@ export class ListReviewsDto {
   limit: number = 10;
 }
  
-export class AdminListReviewsDto extends ListReviewsDto {
+export class AdminListReviewsDto extends ReviewsDto {
   // ?status=pending  (default is pending, so moderators see the queue first)
   @IsOptional()
   @IsIn(['pending', 'published', 'rejected'])
-  status?: string;
+  status?: ReviewStatus;
 }
  
 /* ---------------- Body ---------------- */
  
 export class CreateReviewDto {
   @IsIn(['product', 'shop', 'service'])
-  targetType: string;
+  targetType: ReviewTargetType;
  
   @IsMongoId()
   targetId: string;

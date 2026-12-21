@@ -1,10 +1,19 @@
 import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import { Brand, BrandSchema } from './schema/brand.schema.js';
+import { AdminBrandsController, BrandsController } from './brand.controller.js';
 import { BrandsService } from './brand.service.js';
-import { BrandsController } from './brand.controller.js';
 
 
 @Module({
+  imports: [
+    MongooseModule.forFeature(
+      [{ name: Brand.name, schema: BrandSchema }],
+      
+    ),
+  ],
+  controllers: [BrandsController, AdminBrandsController],
   providers: [BrandsService],
-  controllers: [BrandsController]
+  exports: [BrandsService],
 })
-export class BrandModule {}
+export class BrandsModule {}

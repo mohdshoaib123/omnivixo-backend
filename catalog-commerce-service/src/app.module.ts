@@ -9,6 +9,17 @@ import { JwtModule } from '@nestjs/jwt';
 import { CategoryModule } from './category/category.module.js';
 import { BrandModule } from './brand/brand.module.js';
 import { ReviewModule } from './review/review.module.js';
+import { ShopModule } from './shop/shop.module.js';
+import { DealModule } from './deal/deal.module.js';
+import { LocalServicesModule } from './local-services/local-services.module.js';
+import { SearchModule } from './search/search.module.js';
+import { MediaModule } from './media/media.module.js';
+import { FeaturedModule } from './featured/featured.module.js';
+import { NearbyModule } from './nearby/nearby.module.js';
+import { InventoryModule } from './inventory/inventory.module.js';
+import { CartModule } from './cart/cart.module.js';
+import { WishlistModule } from './wishlist/wishlist.module.js';
+import { AddressModule } from './address/address.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -42,7 +53,18 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
      ProductModule,
      CategoryModule,
      BrandModule,
-     ReviewModule
+     ReviewModule,
+     ShopModule,
+     DealModule,
+     LocalServicesModule,
+     SearchModule,
+     MediaModule,
+     FeaturedModule,
+     NearbyModule,
+     InventoryModule,
+     CartModule,
+     WishlistModule,
+     AddressModule
   ],
   controllers: [AppController],
   providers: [AppService],

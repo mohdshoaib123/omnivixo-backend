@@ -8,50 +8,50 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
-import { CurrentUser, JwtAuthGuard, Roles, RolesGuard } from '@app/common';
-import { ParseObjectIdPipe } from '../parse-object-id.pipe';
-import { ReviewsService } from './reviews.service';
-import {
-  AdminListReviewsDto,
-  CreateReviewDto,
-  ListReviewsDto,
-  ModerateReviewDto,
-} from './review.dto';
+import { AdminListReviewsDto, CreateReviewDto, ReviewsDto, ModerateReviewDto } from './dto/review.dto.js';
+import { ReviewsService } from './review.service.js';
+import { ParseObjectIdPipe } from '@nestjs/mongoose';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
+import { RolesGuard } from '../common/guards/roles.guard.js';
+import { Roles } from '../common/decorators/roles.decorator.js';
+import type{ AuthenticatedRequest } from '../common/types/auth.type.js';
+
 
 /* ------------------------------------------------------------------ */
 /* Public: published reviews + rating summary, no login needed         */
 /* ------------------------------------------------------------------ */
 @Controller('catalog')
-export class PublicReviewsController {
-  constructor(private readonly reviews: ReviewsService) {}
+export class ReviewsController {
+  constructor(private readonly reviewsService: ReviewsService) {}
 
   // GET /catalog/products/:id/reviews
   @Get('products/:id/reviews')
   productReviews(
     @Param('id', ParseObjectIdPipe) id: string,
-    @Query() query: ListReviewsDto,
+    @Query() query: ReviewsDto,
   ) {
-    return this.reviews.listPublished('product', id, query);
+    return this.reviewsService.getReviews('product', id, query);
   }
 
   // GET /catalog/shops/:id/reviews
   @Get('shops/:id/reviews')
   shopReviews(
     @Param('id', ParseObjectIdPipe) id: string,
-    @Query() query: ListReviewsDto,
+    @Query() query: ReviewsDto,
   ) {
-    return this.reviews.listPublished('shop', id, query);
+    return this.reviewsService.getReviews('shop', id, query);
   }
 
   // GET /catalog/services/:id/reviews
   @Get('services/:id/reviews')
   serviceReviews(
     @Param('id', ParseObjectIdPipe) id: string,
-    @Query() query: ListReviewsDto,
+    @Query() query: ReviewsDto,
   ) {
-    return this.reviews.listPublished('service', id, query);
+    return this.reviewsService.getReviews('service', id, query);
   }
 }
 
@@ -63,28 +63,31 @@ export class PublicReviewsController {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('customer')
 export class CustomerReviewsController {
-  constructor(private readonly reviews: ReviewsService) {}
+  constructor(private readonly reviewsService: ReviewsService) {}
 
   // POST /reviews
   @Post()
-  create(@CurrentUser('sub') userId: string, @Body() dto: CreateReviewDto) {
-    return this.reviews.create(userId, dto);
+  createReview(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: CreateReviewDto
+  ) {
+    return this.reviewsService.createReview(req.user.sub, dto);
   }
 
   // GET /reviews/mine
   @Get('mine')
-  mine(@CurrentUser('sub') userId: string, @Query() query: ListReviewsDto) {
-    return this.reviews.listOwn(userId, query);
+  getMyReviews(@Req() req: AuthenticatedRequest, @Query() query: ReviewsDto) {
+    return this.reviewsService.getMyReviews(req.user.sub, query);
   }
 
   // DELETE /reviews/:id
   @Delete(':id')
   @HttpCode(204)
-  remove(
-    @CurrentUser('sub') userId: string,
+  removeReview(
+    @Req() req: AuthenticatedRequest,
     @Param('id', ParseObjectIdPipe) id: string,
   ) {
-    return this.reviews.removeOwn(userId, id);
+    return this.reviewsService.removeReview(req.user.sub, id);
   }
 }
 
@@ -95,20 +98,20 @@ export class CustomerReviewsController {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('smart-admin', 'super-admin')
 export class AdminReviewsController {
-  constructor(private readonly reviews: ReviewsService) {}
+  constructor(private readonly reviewsService: ReviewsService) {}
 
   // GET /admin/catalog/reviews?status=pending
   @Get()
-  list(@Query() query: AdminListReviewsDto) {
-    return this.reviews.listForModeration(query);
+  	getReviewsForModeration(@Query() query: AdminListReviewsDto) {
+    return this.reviewsService.getReviewsForModeration(query);
   }
 
   // PATCH /admin/catalog/reviews/:id   body: { "status": "published" }
   @Patch(':id')
-  moderate(
+ updateReviewModeration(
     @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: ModerateReviewDto,
   ) {
-    return this.reviews.moderate(id, dto);
+    return this.reviewsService.updateReviewModeration(id, dto);
   }
 }
