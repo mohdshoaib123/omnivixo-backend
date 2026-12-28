@@ -1,9 +1,15 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Inventory } from './schema/inventory.schema.js';
 import { Model, Types } from 'mongoose';
 import { Product, ProductVariant } from '../product/schema/product.schema.js';
 import { InventoryDto, SetStockDto } from './dto/inventory.dto.js';
+
+
+export interface StockItem {
+  variantId: string;
+  quantity: number;
+}
 
 
 @Injectable()
@@ -149,4 +155,47 @@ export class InventoryService {
       throw new NotFoundException('Variant not found');
     }
   }
+
+  /** Stock hold karo: sab items ya kuch nahi */
+async reserve(items: StockItem[]): Promise<void> {
+  const done: StockItem[] = [];
+
+  try {
+    for (const { variantId, quantity } of items) {
+      // check aur update ek saath, taaki do customer same stock na le sakein
+      const result = await this.Inventory.updateOne(
+        { variantId, availableQuantity: { $gte: quantity } },
+        { $inc: { availableQuantity: -quantity, reservedQuantity: quantity } },
+      );
+
+      if (!result.modifiedCount) {
+        throw new ConflictException({ message: 'Not enough stock', variantId });
+      }
+      done.push({ variantId, quantity });
+    }
+  } catch (error) {
+    await this.release(done); // jo hold hua tha wo wapas
+    throw error;
+  }
+}
+
+/** Hold kiya stock wapas (cancel / expire) */
+async release(items: StockItem[]): Promise<void> {
+  for (const { variantId, quantity } of items) {
+    await this.Inventory.updateOne(
+      { variantId, reservedQuantity: { $gte: quantity } },
+      { $inc: { availableQuantity: quantity, reservedQuantity: -quantity } },
+    );
+  }
+}
+
+/** Order ban gaya: hold wala stock sold */
+async commit(items: StockItem[]): Promise<void> {
+  for (const { variantId, quantity } of items) {
+    await this.Inventory.updateOne(
+      { variantId, reservedQuantity: { $gte: quantity } },
+      { $inc: { reservedQuantity: -quantity } },
+    );
+  }
+}
 }

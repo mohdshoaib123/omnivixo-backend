@@ -105,7 +105,7 @@ export class CartService {
       variantId,
       productId: variant?.productId ?? null,
       name: product?.name ?? null,
-      image: product?.media?.[0] ?? null,
+      image: product?.images?.[0] ?? null,
       sku: variant?.sku ?? null,
       unitPrice,
       quantity,

@@ -20,6 +20,8 @@ import { InventoryModule } from './inventory/inventory.module.js';
 import { CartModule } from './cart/cart.module.js';
 import { WishlistModule } from './wishlist/wishlist.module.js';
 import { AddressModule } from './address/address.module.js';
+import { CheckoutModule } from './checkout/checkout.module.js';
+import { CheckoutModule } from './tax/checkout/checkout.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -64,7 +66,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
      InventoryModule,
      CartModule,
      WishlistModule,
-     AddressModule
+     AddressModule,
+     CheckoutModule
   ],
   controllers: [AppController],
   providers: [AppService],

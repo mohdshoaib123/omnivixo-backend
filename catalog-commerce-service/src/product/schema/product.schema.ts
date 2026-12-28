@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { Schema as MongooseSchema, Types } from "mongoose";
-import { MediaAssetSchema, MoneySchema } from "../../database/comman.schema.js";
+import { MediaAsset, MediaAssetSchema, MoneySchema } from "../../database/comman.schema.js";
 
 
 @Schema({ timestamps: true, versionKey: false, collection: "products" })
@@ -39,8 +39,8 @@ export class Product {
   })
   variantIds!: Types.ObjectId[];
 
-  @Prop({ type: [MediaAssetSchema], default: [] })
-  media!: Array<{ url: string; alt: string; kind: "image" | "video" }>;
+ @Prop({ type: [MediaAssetSchema], default: [] })
+images!: MediaAsset[];
 
   @Prop({ type: Boolean, default: false, index: true })
   featured!: boolean;

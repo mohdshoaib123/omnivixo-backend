@@ -10,7 +10,7 @@ import { isOpenNow } from '../shop/utils/shop.open.js';
 
 
 // Only the fields a small card needs
-const PRODUCT_CARD_FIELDS = 'name media categoryId';
+const PRODUCT_CARD_FIELDS = 'name images categoryId';
 const SHOP_CARD_FIELDS =
   'name slug logoUrl address.city verificationStatus deliveryEstimate openingHours';
 const SERVICE_CARD_FIELDS =
@@ -50,7 +50,7 @@ export class FeaturedService {
       products: products.map((row) => ({
         id: row._id,
         name: row.name,
-        image: row.media?.find((m) => m.kind === 'image')?.url ?? null,
+        image: row.images?.[0] ?? null,
         categoryId: row.categoryId,
         price: prices.get(String(row._id)) ?? null, // null = no active variant
       })),

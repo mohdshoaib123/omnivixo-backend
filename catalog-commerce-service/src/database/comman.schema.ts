@@ -37,11 +37,8 @@ export class MediaAsset {
   @Prop({ type: String, required: true, trim: true })
   url: string;
 
-  @Prop({ type: String, trim: true, default: "" })
+  @Prop({ type: String, trim: true, default: '' })
   alt: string;
-
-  @Prop({ type: String, enum: ["image", "video"], default: "image" })
-  kind: "image" | "video";
 }
 export const MediaAssetSchema = SchemaFactory.createForClass(MediaAsset);
 
