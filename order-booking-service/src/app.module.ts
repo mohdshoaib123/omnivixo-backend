@@ -18,6 +18,7 @@ import { AdminModule } from './admin/admin.module.js';
 import { SupportContentModule } from './support-content/support-content.module.js';
 import { VendorsModule } from './vendors/vendors.module.js';
 import { VendorFinanceModule } from './vendor-finance/vendor-finance.module.js';
+import { PaymentModule } from './payment/payment.module.js';
 import { VendorModule } from './vendor/vendor.module.js';
 import { VendorFinanceModule } from './vendor-finance/vendor-finance.module.js';
 
@@ -63,6 +64,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AdminModule,
     SupportContentModule,
     VendorModule,
+     PaymentsModule,
+     PaymentModule
   ],
   controllers: [AppController],
   providers: [AppService],

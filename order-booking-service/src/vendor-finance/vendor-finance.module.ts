@@ -30,6 +30,6 @@ import {
   ],
   controllers: [VendorFinanceController],
   providers: [VendorFinanceService],
-  exports: [VendorFinanceService],
+  exports: [VendorFinanceService,MongooseModule],
 })
 export class VendorFinanceModule {}

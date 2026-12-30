@@ -24,6 +24,6 @@ import { AuditLog, AuditLogSchema } from './schemas/audit-log.schema.js';
   ],
   controllers: [GovernanceController],
   providers: [GovernanceService, AuditLogService],
-  exports: [AuditLogService],
+  exports: [AuditLogService, GovernanceService],
 })
 export class GovernanceModule {}
